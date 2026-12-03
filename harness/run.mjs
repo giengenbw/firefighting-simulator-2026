@@ -46,6 +46,17 @@ class CDP {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.text || 'Browser evaluation failed');
     return result.result.value;
   }
+  async key(key, down) {
+    const upper = key.toUpperCase();
+    const code = key === ' ' ? 'Space' : `Key${upper}`;
+    const virtualKey = key === ' ' ? 32 : upper.charCodeAt(0);
+    return this.send('Input.dispatchKeyEvent', {
+      type: down ? 'keyDown' : 'keyUp', key, code,
+      windowsVirtualKeyCode: virtualKey, nativeVirtualKeyCode: virtualKey,
+      ...(down && key.length === 1 ? { text: key } : {})
+    });
+  }
+  async tap(key) { await this.key(key, true); await this.key(key, false); }
 }
 
 let server, browser, client, profile;
@@ -80,46 +91,69 @@ try {
   client = new CDP(ws);
   await client.send('Runtime.enable');
   await client.send('Page.enable');
+  await client.send('Log.enable');
   await client.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await client.send('Page.navigate', { url: `http://127.0.0.1:${serverPort}/?harness=1&fresh=${Date.now()}` });
   await client.evaluate('new Promise(resolve => { const check = () => window.__FS26_TEST__ ? resolve(true) : setTimeout(check, 50); check(); })');
-
+  await client.evaluate("new Promise((resolve,reject)=>{let n=0;const poll=()=>{const s=window.__FS26_3D__?.snapshot();if(s?.ready)resolve(true);else if(n++>100)reject(new Error('WebGL scene did not become ready: '+window.FS26_3D_ERROR));else setTimeout(poll,100)};poll()})");
   const initial = await client.evaluate(`(() => {
-    const c=document.querySelector('#world'),x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height).data;
-    const colors=new Set();let visible=0;for(let i=0;i<im.length;i+=Math.max(4,Math.floor(im.length/18000/4)*4)){const k=(im[i]<<16)|(im[i+1]<<8)|im[i+2];colors.add(k);if(k!==0)visible++}
-    return {width:c.width,height:c.height,colors:colors.size,visible,hasStation:document.querySelector('#vehicle-name').textContent==='HLF 20'};
+    const c=document.querySelector('#world3d'),gl=c.getContext('webgl2'),s=window.__FS26_3D__.snapshot();
+    const colors=new Set(),pixel=new Uint8Array(4);
+    for(let y=12;y<c.height;y+=Math.max(1,Math.floor(c.height/28)))for(let x=12;x<c.width;x+=Math.max(1,Math.floor(c.width/36))){gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);colors.add((pixel[0]<<16)|(pixel[1]<<8)|pixel[2])}
+    return {...s,width:c.width,height:c.height,sampledColors:colors.size};
   })()`);
   assert.ok(initial.width > 600 && initial.height > 400, 'game canvas has a usable resolution');
-  assert.ok(initial.colors > 70 && initial.visible > 100, `world has rendered detail, got ${initial.colors} sampled colors`);
-  assert.ok(initial.hasStation, 'HLF 20 is the available starting vehicle');
-  console.log(`PASS world render: ${initial.width}x${initial.height}, ${initial.colors} sampled colors`);
+  assert.ok(initial.webgl.includes('WebGL 2'), `real WebGL 2 context is active, got ${initial.webgl}`);
+  assert.ok(initial.triangles > 30000 && initial.calls > 100, `3D terrain and models rendered (${initial.triangles} triangles, ${initial.calls} draws)`);
+  assert.equal(initial.vehicleType, 'HLF 20', 'HLF 20 is the starting 3D vehicle');
+  assert.ok(initial.vehicleMeshes > 150, `HLF 20 detail meshes rendered, got ${initial.vehicleMeshes}`);
+  assert.ok(initial.buildings >= 14, 'German town and industrial district are in the scene');
+  assert.ok(initial.sampledColors > 30, `3D framebuffer has visible detail, got ${initial.sampledColors} colors`);
+  console.log(`PASS WebGL 3D scene: ${initial.width}x${initial.height}, ${initial.triangles} triangles, ${initial.calls} draw calls, HLF 20 ${initial.vehicleMeshes} meshes, ${initial.sampledColors} sampled colors`);
 
   const exceptions = client.events.filter(event => event.method === 'Runtime.exceptionThrown');
   assert.equal(exceptions.length, 0, 'no browser exception during initial scene render');
   await mkdir(artifacts, { recursive: true });
-  await client.evaluate(`document.querySelector('#start-btn').click()`);
+  const walkBefore = await client.evaluate('window.__FS26_TEST__.snapshot()');
+  await client.key('w', true);
+  await delay(350);
+  await client.key('w', false);
+  const walkAfter = await client.evaluate('window.__FS26_TEST__.snapshot()');
+  assert.equal(walkAfter.started, true, 'W starts play when the title screen is still open');
+  assert.ok(Math.abs(walkAfter.x-walkBefore.x)>2 || Math.abs(walkAfter.y-walkBefore.y)>2, 'real W key input moves the on-foot player');
   await delay(150);
   const shot = await client.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(path.join(artifacts, 'fs26-playability.png'), Buffer.from(shot.data, 'base64'));
+  const angleBefore = walkAfter.angle;
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 700 });
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1040, y: 700 });
+  const angleAfter = await client.evaluate('window.__FS26_TEST__.snapshot().angle');
+  assert.notEqual(angleAfter, angleBefore, 'mouse movement turns the view/map');
+  await client.evaluate(`window.__FS26_TEST__.teleport(-8,230)`);
+  console.log('PASS on-foot WASD and mouse camera control');
   await client.evaluate(`document.querySelector('#call-btn').click()`);
   assert.equal(await client.evaluate(`document.querySelector('#dispatch-title').textContent`), 'EINSATZ LÄUFT', 'alarm button dispatches a call');
   assert.equal((await client.evaluate('window.__FS26_TEST__.snapshot()')).activeCall, true, 'call enters active state');
   console.log('PASS start and random incident dispatch');
 
-  await client.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true}))`);
+  await client.tap('e');
   assert.equal((await client.evaluate('window.__FS26_TEST__.snapshot()')).mode, 'drive', 'E boards the HLF');
   const before = await client.evaluate('window.__FS26_TEST__.snapshot()');
-  await client.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'w',bubbles:true}))`);
+  const wheelBefore = await client.evaluate('window.__FS26_3D__.snapshot().wheelRotation');
+  await client.key('w', true);
   await delay(650);
-  await client.evaluate(`document.dispatchEvent(new KeyboardEvent('keyup',{key:'w',bubbles:true}))`);
+  await client.key('w', false);
   const after = await client.evaluate('window.__FS26_TEST__.snapshot()');
   assert.ok(Math.abs(after.x - before.x) > 2 || Math.abs(after.y - before.y) > 2, 'WASD changes vehicle position');
-  await client.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'e',bubbles:true}))`);
+  const wheelAfter = await client.evaluate('window.__FS26_3D__.snapshot().wheelRotation');
+  assert.notEqual(wheelAfter, wheelBefore, 'HLF 20 wheel assemblies rotate while driving');
+  await client.tap('e');
   const walking = await client.evaluate('window.__FS26_TEST__.snapshot()');
   assert.equal(walking.mode, 'walk', 'E exits the vehicle');
   await client.evaluate(`window.__FS26_TEST__.teleport(window.__FS26_TEST__.snapshot().incident.x+18,window.__FS26_TEST__.snapshot().incident.y+18)`);
-  await client.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',bubbles:true}))`);
-  await client.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',bubbles:true}))`);
-  for (let i = 0; i < 12; i++) await client.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',bubbles:true}))`);
+  await client.tap('f');
+  await client.tap('f');
+  for (let i = 0; i < 12; i++) await client.tap('f');
   const finished = await client.evaluate('window.__FS26_TEST__.snapshot()');
   assert.equal(finished.activeCall, false, 'water stream can extinguish the active fire');
   assert.equal(finished.completed, 1, 'extinguishing completes the incident');
@@ -131,9 +165,16 @@ try {
   await client.evaluate(`document.querySelector('#menu-btn').click(); document.querySelector('[data-menu="garage"]').click()`);
   await client.evaluate(`document.querySelector('[data-buy="LF 10"]').click()`);
   assert.equal((await client.evaluate('window.__FS26_TEST__.snapshot()')).money, finished.money - 32500, 'garage purchase deducts the correct price');
+  await client.evaluate(`document.querySelector('#fleet-mode').click()`);
+  const freeFleet = await client.evaluate(`({snapshot:window.__FS26_TEST__.snapshot(),buyButtons:document.querySelectorAll('[data-buy]').length,selectButtons:document.querySelectorAll('[data-select]').length})`);
+  assert.equal(freeFleet.snapshot.allVehiclesMode, true, 'free fleet mode can be enabled');
+  assert.equal(freeFleet.buyButtons, 0, 'all vehicles are free in free fleet mode');
+  assert.equal(freeFleet.selectButtons, 6, 'every vehicle can be selected in free fleet mode');
+  await client.evaluate(`document.querySelector('[data-select="TLF 3000"]').click()`);
+  assert.equal((await client.evaluate('window.__FS26_TEST__.snapshot()')).selectedVehicle, 'TLF 3000', 'free vehicle selection updates the active vehicle');
   assert.ok(await client.evaluate(`localStorage.getItem('fs26-save') !== null`), 'garage action keeps a saved career');
   await client.evaluate(`document.querySelector('#close-modal').click()`);
-  console.log('PASS garage purchase and fleet funds');
+  console.log('PASS garage purchase, all-vehicle free mode and fleet selection');
 
   const lateExceptions = client.events.filter(event => event.method === 'Runtime.exceptionThrown');
   if(lateExceptions.length)console.error('runtime exceptions',JSON.stringify(lateExceptions)); assert.equal(lateExceptions.length, 0, 'no browser exception during gameplay');

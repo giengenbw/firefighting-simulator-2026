@@ -10,6 +10,7 @@ command -v node >/dev/null || { echo "Node.js is required." >&2; exit 1; }
 
 echo "==> JavaScript syntax checks"
 node --check game.js
+node --check scene3d.js
 node --check serve.js
 node --check harness/run.mjs
 

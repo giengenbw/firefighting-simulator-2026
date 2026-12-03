@@ -20,7 +20,7 @@ This repository supports long-running coding-agent work. Preserve a clear, verif
 - Update durable repository state rather than relying on chat context.
 - After any game code or scene change, run `node harness/run.mjs` (also included in `./init.sh`).
 - The harness checks a nonblank rendered world, browser exceptions, incident dispatch, HLF entry/driving/exit, fire suppression, rewards/save, and garage purchasing. Inspect `.harness-artifacts/fs26-playability.png` after scene/UI changes.
-- The visual color-count gate detects blank output; it does not certify Farming Simulator-level art quality.
+- The harness requires an active WebGL 2 scene, real terrain/model draw calls, visible HLF 20 meshes, and gameplay input delivered through browser CDP. Its visual gates detect blank output; they do not certify Farming Simulator-level art quality.
 - The browser test hook is available only with `?harness=1`. Keep it disabled in normal sessions.
 - Preserve the dependency-free browser startup (`node serve.js`) unless a deliberate stack change is documented.
 

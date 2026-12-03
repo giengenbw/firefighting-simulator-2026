@@ -20,7 +20,7 @@ Before changing code:
 - A feature is `passing` only after its required behavior and tests pass and evidence is written to the feature entry and `claude-progress.md`.
 - Keep project status in repository files, not only in chat. Update `session-handoff.md` for meaningful multi-session changes.
 - Preserve the dependency-free launch unless an intentional, documented stack change is made.
-- Do not describe the current Canvas pseudo-3D art as Farming Simulator-level 3D quality.
+- Do not describe the current procedural Three.js scene as Farming Simulator-level art quality; it is a first 3D vertical slice, not a finished production asset pipeline.
 
 ## End of session
 

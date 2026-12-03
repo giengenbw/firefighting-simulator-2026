@@ -31,7 +31,7 @@
         "2026-12-03：统一入口 ./init.sh 通过；Edge 1440x900 场景抽样 508 种颜色；截图 .harness-artifacts/fs26-playability.png。",
         "根因：drawTerrain 使用未定义的 w；修正为显式传入画布宽度和高度。并对齐 HLF 20 绘制位置、出生位置和上车交互范围。"
       ],
-      "notes": "Canvas 伪 3D 已可见，尚不等同真实 3D 地形。"
+      "notes": "主世界现由 Three.js/WebGL 2 绘制；验证场景不是空白，但该条仅保证可见，不代表艺术质量达标。"
     },
     {
       "id": "playability-regression-harness",
@@ -54,24 +54,48 @@
       "notes": "测试入口为 harness/run.mjs；需安装 Microsoft Edge，其他浏览器通过 FS26_BROWSER 指定。"
     },
     {
-      "id": "terrain-hlf20-3d-fidelity",
+      "id": "player-controls-and-free-fleet",
       "priority": 3,
+      "area": "controls-and-vehicles",
+      "title": "修复步行/鼠标镜头并开放自由车队模式",
+      "user_visible_behavior": "WASD 可按镜头方向步行和驾驶；移动鼠标可转动场景；玩家能看见并登上 HLF 20，且可在车库开启免费选择所有车辆的自由模式。",
+      "status": "passing",
+      "verification": [
+        "运行 node harness/run.mjs。",
+        "通过 CDP 真实键盘输入检查标题页 W 可开始游戏并改变步行位置。",
+        "检查鼠标移动能改变镜头朝向，并在 WebGL 场景中看到 HLF 20。",
+        "检查接警、登车、车辆移动、下车及灭火完整循环。",
+        "在车库开启自由车队，确认 6 辆车均能免费选择。"
+      ],
+      "evidence": [
+        "2026-12-03：Edge CDP 真实 W 输入通过标题页启动并步行移动；鼠标视角、驾驶/灭火和自由车队六车选择通过。",
+        "HUD 提示位置已移离 HLF 20 车身，画面截图为 .harness-artifacts/fs26-playability.png。"
+      ],
+      "notes": "当前控制回归已通过 CDP 真实键盘输入。HLF 20 已迁移到 Three.js 程序化 3D 网格，但离 Farming Simulator Emergency Pack 资产质量仍有明显距离。"
+    },
+    {
+      "id": "terrain-hlf20-3d-fidelity",
+      "priority": 4,
       "area": "world-and-vehicles",
       "title": "将地形和 HLF 20 升级为真正的 3D 资产",
       "user_visible_behavior": "玩家可在有高程、地表材质、道路层次和环境地标的德国风格区域驾驶，HLF 20 具备可信比例和可辨识的德国消防车细节。",
-      "status": "not_started",
+      "status": "in_progress",
       "verification": [
-        "在目标桌面浏览器加载 3D 场景且控制台无错误。",
+        "在目标桌面浏览器加载可操作的 WebGL 2 纵切片且控制台无错误。",
         "步行和驾驶镜头检查地形、道路、碰撞和地标层次。",
         "检查 HLF 20 车身比例、驾驶室、器材舱、灯具和车轮。",
         "运行 node harness/run.mjs，保留截图并检查帧率/可玩性回归。"
       ],
-      "evidence": [],
-      "notes": "现状是原生 Canvas 程序化伪 3D；目标参考 Farming Simulator 的视觉完成度，不复制其代码或素材。需先评估并选择 WebGL/Three.js、模型来源/授权、地形数据和性能预算。"
+      "evidence": [
+        "2026-12-03：node harness/run.mjs 通过；Edge 1440x900 WebGL 2、49,304 个三角面、485 次 draw call、HLF 20 含 230 个 Mesh、至少 15 栋建筑、帧缓冲抽样 191 种颜色；无浏览器运行时异常。",
+        "2026-12-03：检查 .harness-artifacts/fs26-playability.png，起伏地形、较窄道路、住宅、路边树列、HLF 20 后部/侧面和器材细节可见；调整初始街道与追车镜头，避免消防站挡住车辆。",
+        "2026-12-03：完整 harness 同时通过步行/鼠标镜头、接警、登车驾驶、HLF 车轮随行驶转动、下车灭火、任务奖励/存档及自由车队六车选择。"
+      ],
+      "notes": "已启动原生 ES modules + 本地 Three.js WebGL 2，不需要 npm/联网。当前是原创程序几何的第一段 3D 纵切片，尚无 UV/PBR 资源、精细真实车辆资产、碰撞/悬挂或 FS25 DLC 级画面。按独立里程碑继续：改善尺度/地形材质与建筑细节，再精雕 HLF 20 并测预算；不得挪用版权素材。"
     },
     {
       "id": "fire-simulation-depth",
-      "priority": 4,
+      "priority": 5,
       "area": "fire-simulation",
       "title": "扩展火势、烟气和环境传播模拟",
       "user_visible_behavior": "不同火灾会根据燃烧物、天气、灭火方式和时间产生可观察的火势与烟气变化。",
