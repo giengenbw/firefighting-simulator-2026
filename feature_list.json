@@ -1,0 +1,89 @@
+{
+  "project": "Firefighting Simulator 2026",
+  "last_updated": "2026-12-03",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true,
+    "highest_priority_unfinished_is_next": true
+  },
+  "status_legend": {
+    "not_started": "尚未开始。",
+    "in_progress": "唯一正在实现的功能。",
+    "blocked": "因已记录且无法自行解决的问题而暂停。",
+    "passing": "实现和要求的验证均已完成，证据已记录。"
+  },
+  "features": [
+    {
+      "id": "render-visible-world",
+      "priority": 1,
+      "area": "rendering",
+      "title": "保证城镇场景可见并持续绘制",
+      "user_visible_behavior": "游戏启动后可以看到山脊、道路、建筑、林地、消防站和当前警情，不出现空白世界。",
+      "status": "passing",
+      "verification": [
+        "运行 node harness/run.mjs。",
+        "确认世界画布尺寸有效且抽样颜色数大于 70。",
+        "查看 .harness-artifacts/fs26-playability.png，确认场景物体可见。"
+      ],
+      "evidence": [
+        "2026-12-03：node harness/run.mjs 通过；Edge 1440x900 场景抽样 515 种颜色；截图 .harness-artifacts/fs26-playability.png。",
+        "2026-12-03：统一入口 ./init.sh 通过；Edge 1440x900 场景抽样 508 种颜色；截图 .harness-artifacts/fs26-playability.png。",
+        "根因：drawTerrain 使用未定义的 w；修正为显式传入画布宽度和高度。并对齐 HLF 20 绘制位置、出生位置和上车交互范围。"
+      ],
+      "notes": "Canvas 伪 3D 已可见，尚不等同真实 3D 地形。"
+    },
+    {
+      "id": "playability-regression-harness",
+      "priority": 2,
+      "area": "quality",
+      "title": "建立浏览器可玩性回归测试",
+      "user_visible_behavior": "每轮游戏代码改动后，可自动验证接警、驾驶、灭火、奖励、存档和购买车辆流程。",
+      "status": "passing",
+      "verification": [
+        "运行 node harness/run.mjs 或 ./init.sh。",
+        "确认无浏览器运行时异常。",
+        "确认出动完成并获得资金/声誉，车库购买正确扣款。",
+        "查看本轮生成的截图。"
+      ],
+      "evidence": [
+        "2026-12-03：Edge harness 通过场景绘制、接警、HLF 上车和 WASD 行驶、下车、灭火结算、存档及购买 LF 10。",
+        "2026-12-03：Git Bash ./init.sh 的语法检查、完整浏览器 harness 与 git diff --check 均通过。",
+        "无需 npm 包；使用 Node 内置模块和本机 Microsoft Edge DevTools Protocol。"
+      ],
+      "notes": "测试入口为 harness/run.mjs；需安装 Microsoft Edge，其他浏览器通过 FS26_BROWSER 指定。"
+    },
+    {
+      "id": "terrain-hlf20-3d-fidelity",
+      "priority": 3,
+      "area": "world-and-vehicles",
+      "title": "将地形和 HLF 20 升级为真正的 3D 资产",
+      "user_visible_behavior": "玩家可在有高程、地表材质、道路层次和环境地标的德国风格区域驾驶，HLF 20 具备可信比例和可辨识的德国消防车细节。",
+      "status": "not_started",
+      "verification": [
+        "在目标桌面浏览器加载 3D 场景且控制台无错误。",
+        "步行和驾驶镜头检查地形、道路、碰撞和地标层次。",
+        "检查 HLF 20 车身比例、驾驶室、器材舱、灯具和车轮。",
+        "运行 node harness/run.mjs，保留截图并检查帧率/可玩性回归。"
+      ],
+      "evidence": [],
+      "notes": "现状是原生 Canvas 程序化伪 3D；目标参考 Farming Simulator 的视觉完成度，不复制其代码或素材。需先评估并选择 WebGL/Three.js、模型来源/授权、地形数据和性能预算。"
+    },
+    {
+      "id": "fire-simulation-depth",
+      "priority": 4,
+      "area": "fire-simulation",
+      "title": "扩展火势、烟气和环境传播模拟",
+      "user_visible_behavior": "不同火灾会根据燃烧物、天气、灭火方式和时间产生可观察的火势与烟气变化。",
+      "status": "not_started",
+      "verification": [
+        "分别触发住宅、车辆、林地和工业火警。",
+        "比较不干预、喷水和灭火器处理后的火势变化。",
+        "验证烟雾、风险区与任务结果能够随状态更新。",
+        "运行完整可玩性 harness。"
+      ],
+      "evidence": [],
+      "notes": "当前仅为轻量火势数值变化与 Canvas 火焰效果，不是热力学或流体模拟。"
+    }
+  ]
+}
