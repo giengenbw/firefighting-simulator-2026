@@ -11,8 +11,9 @@
 ## Verified baseline
 
 - `./init.sh` passed on 2026-12-03 in Git Bash; it includes syntax checks and the Edge harness.
-- Edge verified title-screen WASD auto-start and walking through real CDP keyboard events, mouse-driven camera rotation, incident dispatch, HLF entry/vehicle movement/exit and rotating wheel assemblies, fire suppression, rewards/save, and all six free-fleet selections.
-- The 1440x900 WebGL 2 scene rendered 49,304 triangles, 485 draw calls, 230 HLF 20 mesh objects, at least 15 buildings, and 191 sampled framebuffer colors; no browser exceptions.
+- Edge verified title-screen WASD auto-start and walking through real CDP keyboard events, mouse-look without truck movement/steering, A/D truck steering and front-wheel angle, W/S driving and rolling wheels, incident dispatch, entry/exit, fire suppression, rewards/save, and all six free-fleet selections.
+- The on-foot firefighter and parked HLF now have separate positions; W moves the visible avatar while the parked truck stays still, and E boards/exits beside the truck. The game root receives keyboard focus after starting.
+- The 1440x900 WebGL 2 scene rendered 51,326 triangles, 582 draw calls, 286 HLF 20 meshes, at least 15 buildings, and 176 sampled framebuffer colors; no browser exceptions.
 - The harness exercises a rendered scene, alarm dispatch, HLF entry and WASD movement, exit, fire suppression, reward/save, and an LF 10 garage purchase.
 - Screenshot output: `.harness-artifacts/fs26-playability.png` (generated, git-ignored).
 - Start locally with `node serve.js`.
@@ -21,5 +22,6 @@
 
 - Keep one active feature at a time; update `claude-progress.md` and `feature_list.json` when verified state changes.
 - Current renderer is a real Three.js/WebGL 2 procedural 3D vertical slice, not Farming Simulator-level art quality or a finished asset pipeline.
-- HLF 20 is a 218-mesh original procedural model with recognizable equipment, but it still lacks polished PBR materials, interior, detailed lighting, animation, and collision.
+- HLF 20 is a 286-mesh original procedural model with a basic cab interior, rescue winch, marker lights, fog lamps and folded light mast; it still lacks polished PBR materials, animated doors/lockers/suspension and collision.
+- User-provided FS25 Lizard HLF20 ZIP is used only for textual specs (2.6 × 8 × 3.3 m, 12.8 t, 320 hp, 1600 L) and feature cues; no standalone license was found, so do not import its i3d/shapes/DDS assets. The original model now has a basic cab interior, wipers, winch, markers, fog lamps and folded light mast.
 - Keep improving one verifiable visual slice at a time; do not add unlicensed third-party game assets.

@@ -58,20 +58,22 @@
       "priority": 3,
       "area": "controls-and-vehicles",
       "title": "修复步行/鼠标镜头并开放自由车队模式",
-      "user_visible_behavior": "WASD 可按镜头方向步行和驾驶；移动鼠标可转动场景；玩家能看见并登上 HLF 20，且可在车库开启免费选择所有车辆的自由模式。",
+      "user_visible_behavior": "WASD 可按观察方向步行；车辆以 W/S 驱动、A/D 转向；鼠标只改变观察视角/步行朝向，不移动或转向车辆；玩家可见并能登上 HLF 20，也可开启免费车队模式。",
       "status": "passing",
       "verification": [
         "运行 node harness/run.mjs。",
         "通过 CDP 真实键盘输入检查标题页 W 可开始游戏并改变步行位置。",
         "检查鼠标移动能改变镜头朝向，并在 WebGL 场景中看到 HLF 20。",
+        "检查步行/车内鼠标只改视角，车辆位置和车头方向保持不变；驾驶转向由 A/D 输入。",
         "检查接警、登车、车辆移动、下车及灭火完整循环。",
         "在车库开启自由车队，确认 6 辆车均能免费选择。"
       ],
       "evidence": [
         "2026-12-03：Edge CDP 真实 W 输入通过标题页启动并步行移动；鼠标视角、驾驶/灭火和自由车队六车选择通过。",
-        "HUD 提示位置已移离 HLF 20 车身，画面截图为 .harness-artifacts/fs26-playability.png。"
+        "HUD 提示位置已移离 HLF 20 车身，画面截图为 .harness-artifacts/fs26-playability.png。",
+        "2026-12-03：修复步行时 HLF 20 错误跟随玩家并遮挡消防员；Edge CDP 验证消防员模型随 WASD 移动、停放 HLF 保持原位、游戏区域获得键盘焦点；车内鼠标只动视角，A/D 才改变车头方向和前轮转角；完整驾驶/灭火循环通过。"
       ],
-      "notes": "当前控制回归已通过 CDP 真实键盘输入。HLF 20 已迁移到 Three.js 程序化 3D 网格，但离 Farming Simulator Emergency Pack 资产质量仍有明显距离。"
+      "notes": "当前控制回归已通过 CDP 真实键盘输入；步行角色与停放车辆坐标分离。HLF 20 已迁移到 Three.js 程序化 3D 网格，但离 Farming Simulator Emergency Pack 资产质量仍有明显距离。"
     },
     {
       "id": "terrain-hlf20-3d-fidelity",
@@ -87,11 +89,11 @@
         "运行 node harness/run.mjs，保留截图并检查帧率/可玩性回归。"
       ],
       "evidence": [
-        "2026-12-03：node harness/run.mjs 通过；Edge 1440x900 WebGL 2、49,304 个三角面、485 次 draw call、HLF 20 含 230 个 Mesh、至少 15 栋建筑、帧缓冲抽样 191 种颜色；无浏览器运行时异常。",
-        "2026-12-03：检查 .harness-artifacts/fs26-playability.png，起伏地形、较窄道路、住宅、路边树列、HLF 20 后部/侧面和器材细节可见；调整初始街道与追车镜头，避免消防站挡住车辆。",
-        "2026-12-03：完整 harness 同时通过步行/鼠标镜头、接警、登车驾驶、HLF 车轮随行驶转动、下车灭火、任务奖励/存档及自由车队六车选择。"
+        "2026-12-03：node harness/run.mjs 通过；Edge 1440x900 WebGL 2、51,326 个三角面、582 次 draw call、HLF 20 含 286 个 Mesh、至少 15 栋建筑、参考规格 2.6×8×3.3 米/12,800 千克/320 马力/1,600 升，帧缓冲抽样 176 种颜色；无浏览器运行时异常。",
+        "2026-12-03：原创 HLF 20 增加可见驾驶室内饰、仪表、座椅、雨刷、绞盘、侧标灯、雾灯和折叠灯杆；按参考规格更新轮胎尺寸。已检查 .harness-artifacts/fs26-playability.png。",
+        "2026-12-03：完整 harness 通过步行/车内鼠标只转视角、A/D 驾驶转向/前轮转角、WASD 驾驶和轮组转动、接警、灭火、奖励/存档及自由车队六车选择。"
       ],
-      "notes": "已启动原生 ES modules + 本地 Three.js WebGL 2，不需要 npm/联网。当前是原创程序几何的第一段 3D 纵切片，尚无 UV/PBR 资源、精细真实车辆资产、碰撞/悬挂或 FS25 DLC 级画面。按独立里程碑继续：改善尺度/地形材质与建筑细节，再精雕 HLF 20 并测预算；不得挪用版权素材。"
+      "notes": "已启动原生 ES modules + 本地 Three.js WebGL 2，不需要 npm/联网。用户上传的 FS25_lizardHLF20.zip 无独立许可/README，含 GIANTS 游戏格式场景和纹理；本实现只参考其可读规格/功能文字，网格和材质均为项目原创，未导入包内资产。当前仍缺 UV/PBR 贴图、动画门/卷帘/灯杆、精细材质、碰撞/悬挂及 FS25 DLC 级画面，后续继续打磨并测性能预算。"
     },
     {
       "id": "fire-simulation-depth",

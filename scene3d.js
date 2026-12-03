@@ -48,6 +48,7 @@ const mats = {
   white: mat('#ece8dc', 0.44), rubber: mat('#171a1b', 0.97), metal: mat('#78817e', 0.5, { metalness: 0.62 }),
   glass: new THREE.MeshPhysicalMaterial({ color: '#253c43', roughness: 0.2, metalness: 0.18, transparent: true, opacity: 0.86 }),
   window: new THREE.MeshStandardMaterial({ color: '#283b40', emissive: '#314b50', emissiveIntensity: 0.18, roughness: 0.22 }),
+  cabInterior: mat('#202829', 0.92), seat: mat('#383e3c', 0.9),
   yellow: mat('#f3c62e', 0.55), blue: new THREE.MeshStandardMaterial({ color: '#24a8ff', emissive: '#148cff', emissiveIntensity: 3 }),
   beaconRed: new THREE.MeshStandardMaterial({ color: '#ff3b32', emissive: '#ff1a11', emissiveIntensity: 2.6 }),
   concrete: mat('#aaa48e'), roof: mat('#514c45'), roofRed: mat('#8e2522'), bark: mat('#62503c'), leaf: mat('#345b37'),
@@ -228,6 +229,8 @@ for(let x of [137,147])box(scene,'bridge safety rail',[.18,.75,24],[x,3.8,-23],m
 
 function makeHLF20(){
   const root=new THREE.Group();root.name='Schlingmann HLF 20 · custom detailed mesh';
+  // Original dimensions/spec cues reconstructed from the user-provided reference metadata.
+  root.userData.specs={width:2.6,length:8,height:3.3,mass:12800,power:320,waterLitres:1600};
   // Ladder chassis, axles and six road tyres.
   box(root,'ladder frame',[1.72,.43,7.15],[0,.88,-.15],mat('#252a2b'));
   box(root,'front bumper',[2.72,.36,.48],[0,.72,3.48],mats.white);
@@ -237,6 +240,28 @@ function makeHLF20(){
   box(root,'cab windscreen frame',[2.38,1.15,1.55],[0,2.56,2.16],mats.red);
   box(root,'panoramic windscreen',[2.06,.82,.055],[0,2.63,2.955],mats.glass);
   box(root,'windscreen division',[.055,.84,.07],[0,2.63,3.0],mats.white);
+  // Visible cab interior: dashboard, instruments, driver/passenger seats and controls.
+  box(root,'instrument dashboard',[2.02,.27,.54],[0,2.02,2.57],mats.cabInterior);
+  box(root,'raised instrument binnacle',[.86,.24,.31],[0,2.21,2.63],mat('#30393a'));
+  for(let i=0;i<5;i++){
+    const dial=new THREE.Mesh(new THREE.CircleGeometry(i===0?.105:.065,20),new THREE.MeshBasicMaterial({color:i===0?'#d9d4c6':'#9ab6ad'}));
+    dial.position.set(-.31+i*.155,2.23,2.798);root.add(dial);
+    cylinder(root,'instrument needle pivot',.018,.018,.012,[-.31+i*.155,2.23,2.806],mats.red,8,[Math.PI/2,0,0]);
+  }
+  box(root,'centre radio console',[.35,.42,.3],[0,1.77,2.38],mat('#303839'));
+  for(let row=0;row<2;row++)for(let col=0;col<3;col++)box(root,'radio control key',[.055,.045,.025],[-.1+col*.1,1.84-row*.11,2.546],col===0&&row===0?mats.blue:mats.metal,false,false);
+  const steeringWheel=new THREE.Mesh(new THREE.TorusGeometry(.245,.035,9,28),mats.rubber);steeringWheel.position.set(.56,2.13,2.42);root.add(steeringWheel);
+  box(root,'steering column',[.08,.08,.28],[.56,2.02,2.34],mats.metal).rotation.x=.45;
+  for(const x of [-.57,.57]){
+    box(root,'crew seat cushion',[.62,.17,.62],[x,1.36,1.32],mats.seat);
+    box(root,'crew seat back',[.62,.72,.2],[x,1.79,1.03],mats.seat);
+    box(root,'crew seat headrest',[.34,.2,.17],[x,2.24,1.05],mats.seat);
+    box(root,'seat reflective release tab',[.08,.12,.08],[x+.23,1.42,1.28],mats.yellow,false,false);
+  }
+  box(root,'rear crew bench',[1.48,.2,.5],[0,1.35,.28],mats.seat);
+  box(root,'rear crew bench back',[1.48,.56,.18],[0,1.72,.05],mats.seat);
+  // Two articulated-looking wipers rest at the foot of the panoramic glass.
+  for(const side of [-1,1]){const blade=box(root,'windscreen wiper arm',[.72,.035,.035],[side*.49,2.25,3.012],mats.metal);blade.rotation.z=side*.16;}
   for(const side of [-1,1]){
     box(root,'crew cab side window',[.055,.72,1.12],[side*1.265,2.62,1.78],mats.glass);
     box(root,'cab rear quarter glass',[.055,.64,.42],[side*1.265,2.62,.92],mats.glass);
@@ -246,6 +271,7 @@ function makeHLF20(){
     box(root,'side mirror arm',[.08,.08,.54],[side*1.46,2.37,2.35],mats.metal);
     box(root,'side mirror',[.16,.42,.3],[side*1.5,2.43,2.58],mat('#242d2f'));
     box(root,'mirror glass',[.025,.3,.2],[side*1.59,2.43,2.6],mats.glass);
+    for(let i=0;i<4;i++)box(root,'amber side marker',[.08,.12,.18],[side*1.39,1.04,-2.55+i*1.22],new THREE.MeshStandardMaterial({color:'#ffb53d',emissive:'#ff8517',emissiveIntensity:.65}),false,false);
   }
   box(root,'rear equipment pod chassis',[2.55,1.98,4.18],[0,1.73,-.91],mats.red);
   box(root,'equipment roof',[2.7,.19,4.36],[0,2.82,-.91],mats.white);
@@ -271,6 +297,11 @@ function makeHLF20(){
     cylinder(root,'hose reel core',.47,.47,.14,[x,1.77,-3.31],mat('#d7d6ca'),24,[Math.PI/2,0,0]);
     cylinder(root,'hose reel hub',.12,.12,.2,[x,1.77,-3.41],mats.red,16,[Math.PI/2,0,0]);
   }
+  // Front-mounted rescue winch and its fairlead, a signature HLF technical-rescue feature.
+  cylinder(root,'electric rescue winch drum',.16,.16,.62,[0,.64,3.79],mats.metal,20,[0,0,Math.PI/2]);
+  cylinder(root,'winch cable spool',.105,.105,.48,[0,.64,3.81],mat('#343c3d'),18,[0,0,Math.PI/2]);
+  box(root,'winch fairlead',[.86,.12,.12],[0,.58,3.88],mats.metal);
+  for(const side of [-1,1])cylinder(root,'winch roller',.06,.06,.12,[side*.34,.58,3.9],mat('#b9beb7'),12,[Math.PI/2,0,0]);
   // Roof rails, ladder, monitor and blue/red emergency lightbar.
   for(const side of [-1,1])box(root,'roof ladder rail',[.075,.11,3.4],[side*.42,3.15,-.88],mats.metal);
   for(let i=0;i<12;i++)box(root,'roof ladder rung',[1.0,.07,.075],[-0.0,3.14,-2.48+i*.29],mats.white);
@@ -281,16 +312,26 @@ function makeHLF20(){
     const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.28,16),side<0?mats.blue:mats.beaconRed);beacon.position.set(side*.48,3.55,2.1);beacon.name='emergency beacon';beacon.userData.beacon=true;root.add(beacon);
     const led=box(root,'grille headlamp',[.43,.2,.08],[side*.72,1.28,3.39],new THREE.MeshStandardMaterial({color:'#fff4d4',emissive:'#ffe4a0',emissiveIntensity:1.3}));
     box(root,'front grille slat',[.7,.08,.06],[side*0,1.62,3.45],mats.metal);
+    box(root,'lower fog lamp',[.24,.15,.07],[side*1.03,.96,3.48],new THREE.MeshStandardMaterial({color:'#fff1d2',emissive:'#ffe0a2',emissiveIntensity:.9}));
   }
   box(root,'front grille',[1.05,.48,.07],[0,1.78,3.42],mat('#252b2c'));
   for(let i=0;i<7;i++)box(root,'grille vertical rib',[.045,.39,.025],[-.42+i*.14,1.78,3.47],mats.metal,false,false);
+  box(root,'front nameplate surround',[.72,.22,.04],[0,2.27,3.0],mat('#f3eee1'));
+  box(root,'front nameplate red inset',[.58,.12,.025],[0,2.27,3.03],mats.red);
+  // Folded roof light mast with twin work lamps; keeps the 3.3 m body-height silhouette.
+  box(root,'folded light mast base',[.34,.11,.82],[.86,2.98,-1.7],mats.metal);
+  box(root,'folded telescopic light mast',[.16,.12,.72],[.86,3.08,-1.7],mat('#626b69'));
+  for(const side of [-1,1]){
+    box(root,'roof worklight housing',[.28,.2,.16],[.86+side*.22,3.15,-1.7],mat('#303839'));
+    box(root,'roof worklight lens',[.21,.12,.035],[.86+side*.22,3.15,-1.605],new THREE.MeshStandardMaterial({color:'#fff2d6',emissive:'#ffe4a8',emissiveIntensity:1.1}));
+  }
   const tyreMat=mats.rubber,hubMat=mat('#aeb5af',.33,{metalness:.65}),wheels=[];
   for(const x of [-1.25,1.25])for(const z of [-2.4,-1.25,2.45]){
     const wheel=new THREE.Group();wheel.name=z>0?'steerable front wheel assembly':'rear wheel assembly';wheel.position.set(x,.56,z);root.add(wheel);wheels.push(wheel);
-    cylinder(wheel,'heavy-duty tyre',.53,.53,.34,[0,0,0],tyreMat,32,[0,0,Math.PI/2]);
-    cylinder(wheel,'alloy wheel hub',.29,.29,.37,[Math.sign(x)*.012,0,0],hubMat,28,[0,0,Math.PI/2]);
-    cylinder(wheel,'hub centre',.11,.11,.39,[Math.sign(x)*.02,0,0],mats.metal,20,[0,0,Math.PI/2]);
-    for(let lug=0;lug<10;lug++){const a=lug*Math.PI/5;cylinder(wheel,'wheel lug',.026,.026,.035,[Math.sign(x)*.22,Math.cos(a)*.2,Math.sin(a)*.2],mats.white,8,[0,0,Math.PI/2]);}
+    cylinder(wheel,'heavy-duty tyre',.456,.456,.305,[0,0,0],tyreMat,32,[0,0,Math.PI/2]);
+    cylinder(wheel,'alloy wheel hub',.265,.265,.33,[Math.sign(x)*.012,0,0],hubMat,28,[0,0,Math.PI/2]);
+    cylinder(wheel,'hub centre',.10,.10,.35,[Math.sign(x)*.02,0,0],mats.metal,20,[0,0,Math.PI/2]);
+    for(let lug=0;lug<10;lug++){const a=lug*Math.PI/5;cylinder(wheel,'wheel lug',.024,.024,.03,[Math.sign(x)*.2,Math.cos(a)*.18,Math.sin(a)*.18],mats.white,8,[0,0,Math.PI/2]);}
   }
   root.userData.wheels=wheels;
   // Alternating rear chevrons.
@@ -363,15 +404,17 @@ let frame=0,previousType='HLF 20',lastFrameTime=performance.now();
 function update(){
   const nowMs=performance.now(),dt=Math.min(.1,(nowMs-lastFrameTime)/1000),now=nowMs/1000;lastFrameTime=nowMs;const st=getState();frame++;
   if(st.selectedVehicle&&st.selectedVehicle!==vehicleType){scene.remove(vehicle);vehicle=makeUtilityVehicle(st.selectedVehicle);scene.add(vehicle);vehicleType=st.selectedVehicle;}
-  const px=WX(st.x??-8),pz=WZ(st.y??230),yaw=st.angle??0;
-  vehicle.position.set(px,heightAt(px,pz),pz);vehicle.rotation.y=yaw;
-  for(const wheel of vehicle.userData.wheels||[])wheel.rotation.x+=(st.speed||0)*3.1*S/.53*dt;
+  const px=WX(st.x??-26),pz=WZ(st.y??230),yaw=st.angle??0,vehicleYaw=st.vehicleAngle??yaw;
+  const vehicleX=WX(st.mode==='drive'?st.x:(st.vehicleX??-8)),vehicleZ=WZ(st.mode==='drive'?st.y:(st.vehicleY??230));
+  vehicle.position.set(vehicleX,heightAt(vehicleX,vehicleZ),vehicleZ);vehicle.rotation.y=vehicleYaw;
+  for(const wheel of vehicle.userData.wheels||[]){wheel.rotation.x+=(st.speed||0)*3.1*S/.456*dt;wheel.rotation.y=wheel.position.z>2?(st.steering||0)*.42:0;}
   player.visible=st.mode!=='drive';player.position.set(px,heightAt(px,pz),pz);
   player.rotation.y=yaw;
-  const dx=Math.sin(yaw),dz=Math.cos(yaw),distance=st.mode==='drive'?17.5:13.0;
+  const dx=Math.sin(yaw),dz=Math.cos(yaw),distance=st.mode==='drive'?17.5:16.0;
   const target=new THREE.Vector3(px+dx*1.2,1.25+heightAt(px,pz),pz+dz*1.4);
   // A shallow three-quarter chase angle keeps the cab, lockers and ladder readable.
-  camera.position.set(px-dx*distance+Math.cos(yaw)*4.2,st.mode==='drive'?5.4:5.0+heightAt(px,pz),pz-dz*distance+Math.sin(yaw)*4.2);
+  const cameraSide=st.mode==='drive'?1:0;
+  camera.position.set(px-dx*distance+Math.cos(yaw)*4.2*cameraSide,st.mode==='drive'?5.4:5.0+heightAt(px,pz),pz-dz*distance+Math.sin(yaw)*4.2*cameraSide);
   camera.lookAt(target);
   if(st.incident){const fx=WX(st.incident.x),fz=WZ(st.incident.y);fireGroup.visible=true;fireGroup.position.set(fx,heightAt(fx,fz),fz);const intensity=clamp(st.fire??.5,0,1);fireLight.intensity=intensity*(3.5+Math.sin(now*13)*.9);for(let i=0;i<flames.length;i++){flames[i].scale.setScalar(.52+intensity*.78+.12*Math.sin(now*6+i));flames[i].rotation.y=now*.8+i;}for(let i=0;i<smoke.length;i++){smoke[i].position.y=2.1+i*.7+((now*.72+i)%2.4);smoke[i].scale.setScalar(.75+((now+i)%2)*.45);}}else fireGroup.visible=false;
   for(const b of scene.children)if(b.userData.beacons)b.userData.beacons.forEach((v,i)=>{const lit=st.siren&&Math.sin(now*13+i*Math.PI)>.1;v.material.emissiveIntensity=lit?3:.28;});
@@ -384,6 +427,6 @@ function update(){
 window.FS26_3D_ACTIVE=true;
 window.__FS26_3D__={
   renderer,scene,camera,canvas,
-  snapshot(){let vehicleMeshes=0;vehicle.traverse(object=>{if(object.isMesh)vehicleMeshes++});return {ready:canvas.dataset.ready==='true',webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,vehicleType,vehicleMeshes,buildings:homeData.length+3,wheelRotation:vehicle.userData.wheels?.[0]?.rotation.x??0,frame};}
+  snapshot(){let vehicleMeshes=0;vehicle.traverse(object=>{if(object.isMesh)vehicleMeshes++});return {ready:canvas.dataset.ready==='true',webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,vehicleType,vehicleMeshes,vehicleSpecs:vehicle.userData.specs??null,frontWheelSteer:vehicle.userData.wheels?.find(wheel=>wheel.position.z>2)?.rotation.y??0,buildings:homeData.length+3,playerVisible:player.visible,playerPosition:player.position.toArray(),vehiclePosition:vehicle.position.toArray(),wheelRotation:vehicle.userData.wheels?.[0]?.rotation.x??0,frame};}
 };
 requestAnimationFrame(update);
