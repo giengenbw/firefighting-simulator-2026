@@ -139,6 +139,18 @@ try {
   const walkAfterMouse = await client.evaluate('window.__FS26_TEST__.snapshot()');
   assert.equal(walkAfterMouse.x, walkAfter.x, 'on-foot mouse look does not translate the firefighter');
   assert.equal(walkAfterMouse.y, walkAfter.y, 'on-foot mouse look does not translate the firefighter');
+  const zoomBefore = walkAfterMouse.zoom;
+  const cameraBeforeZoom = await client.evaluate('window.__FS26_3D__.snapshot().cameraPosition');
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 700, y: 460, deltaY: -120, deltaX: 0 });
+  await client.evaluate("document.querySelector('#world').dispatchEvent(new WheelEvent('wheel',{deltaY:-120,bubbles:true,cancelable:true}))");
+  const zoomAfter = await client.evaluate('window.__FS26_TEST__.snapshot().zoom');
+  assert.ok(zoomAfter > zoomBefore, `mouse wheel zooms the camera in (${zoomBefore} → ${zoomAfter})`);
+  await delay(80);
+  const cameraZoomed = await client.evaluate('window.__FS26_3D__.snapshot().cameraPosition');
+  assert.ok(cameraZoomed.some((value,index)=>Math.abs(value-cameraBeforeZoom[index])>.1), '3D chase camera distance changes after zoom input');
+  assert.equal(await client.evaluate('window.__FS26_TEST__.collision(127,228,2)'), true, 'building footprint blocks the player');
+  assert.equal(await client.evaluate('window.__FS26_TEST__.collision(127,228,30)'), true, 'building footprint blocks the truck');
+  assert.equal(await client.evaluate('window.__FS26_TEST__.collision(-8,230,2)'), false, 'clear station turnout remains traversable');
   await client.evaluate(`window.__FS26_TEST__.teleport(-8,230)`);
   console.log('PASS on-foot WASD and mouse camera control');
   await client.evaluate(`document.querySelector('#call-btn').click()`);
@@ -162,6 +174,7 @@ try {
   await client.key('w', false);
   const after = await client.evaluate('window.__FS26_TEST__.snapshot()');
   assert.ok(Math.abs(after.x - before.x) > 2 || Math.abs(after.y - before.y) > 2, 'WASD changes vehicle position');
+  assert.ok(after.y < before.y, `W drives forward along truck heading (${before.y} → ${after.y})`);
   const wheelAfter = await client.evaluate('window.__FS26_3D__.snapshot().wheelRotation');
   assert.notEqual(wheelAfter, wheelBefore, 'HLF 20 wheel assemblies rotate while driving');
   const headingBeforeTurn = after.vehicleAngle;
@@ -172,6 +185,11 @@ try {
   await client.key('a', false);
   assert.notEqual(turning.vehicleAngle, headingBeforeTurn, 'A/D steers the truck independently of the mouse');
   assert.notEqual(frontWheelSteer, 0, 'front wheels visibly steer with A/D');
+  const beforeReverse=await client.evaluate('window.__FS26_TEST__.snapshot()');
+  await client.key('s',true); await delay(1450); await client.key('s',false);
+  const afterReverse=await client.evaluate('window.__FS26_TEST__.snapshot()');
+  const reverseDot=(afterReverse.x-beforeReverse.x)*-Math.sin(beforeReverse.vehicleAngle)+(afterReverse.y-beforeReverse.y)*Math.cos(beforeReverse.vehicleAngle);
+  assert.ok(reverseDot>0,`S moves backward against the current heading (${reverseDot.toFixed(2)})`);
   await client.tap('e');
   const walking = await client.evaluate('window.__FS26_TEST__.snapshot()');
   assert.equal(walking.mode, 'walk', 'E exits the vehicle');

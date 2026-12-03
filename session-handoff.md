@@ -8,6 +8,14 @@
 4. Run `./init.sh` (Git Bash on Windows; it runs syntax checks and the browser gameplay harness).
 5. Continue the highest-priority unfinished item in `feature_list.json`: `terrain-hlf20-3d-fidelity`.
 
+## Latest session changes (2026-12-03)
+
+- Corrected vehicle axis semantics and steering geometry: W follows the truck heading, S reverses, A/D steer the front wheels and alter the path by a speed-dependent turn radius.
+- Added movement blocking for matching 3D building/station/warehouse/roadside-tree footprints and world bounds; the collision resolver slides along open axes.
+- Fixed mouse-wheel zoom by defining the missing clamp helper and listening during document capture; Three.js chase camera now reads the zoom value.
+- Added `.github/workflows/pages.yml` for static GitHub Pages deployment. The `firefightingsimulator` account currently has no repositories, and this checkout's `origin` points at `giengenbw/firefighting-simulator-2026`; do not push to that unrelated remote. Create/choose a repository under the requested account before publishing.
+- Latest verification: Edge `node harness/run.mjs` passed rendered WebGL 2 scene, real WASD, W forward projection, S reverse projection, A/D/front-wheel steering, mouse-look, wheel zoom and 3D camera response, collision checks, dispatch, extinguishing, reward/save, garage purchase and free fleet selection. Screenshot: `.harness-artifacts/fs26-playability.png`.
+
 ## Verified baseline
 
 - `./init.sh` passed on 2026-12-03 in Git Bash; it includes syntax checks and the Edge harness.

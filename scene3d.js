@@ -410,11 +410,11 @@ function update(){
   for(const wheel of vehicle.userData.wheels||[]){wheel.rotation.x+=(st.speed||0)*3.1*S/.456*dt;wheel.rotation.y=wheel.position.z>2?(st.steering||0)*.42:0;}
   player.visible=st.mode!=='drive';player.position.set(px,heightAt(px,pz),pz);
   player.rotation.y=yaw;
-  const dx=Math.sin(yaw),dz=Math.cos(yaw),distance=st.mode==='drive'?17.5:16.0;
+  const zoom=clamp(st.zoom??1,.65,2.1),dx=Math.sin(yaw),dz=Math.cos(yaw),distance=(st.mode==='drive'?17.5:16.0)/zoom;
   const target=new THREE.Vector3(px+dx*1.2,1.25+heightAt(px,pz),pz+dz*1.4);
   // A shallow three-quarter chase angle keeps the cab, lockers and ladder readable.
   const cameraSide=st.mode==='drive'?1:0;
-  camera.position.set(px-dx*distance+Math.cos(yaw)*4.2*cameraSide,st.mode==='drive'?5.4:5.0+heightAt(px,pz),pz-dz*distance+Math.sin(yaw)*4.2*cameraSide);
+  camera.position.set(px-dx*distance+Math.cos(yaw)*4.2*cameraSide/zoom,(st.mode==='drive'?5.4:5.0+heightAt(px,pz))/Math.sqrt(zoom),pz-dz*distance+Math.sin(yaw)*4.2*cameraSide/zoom);
   camera.lookAt(target);
   if(st.incident){const fx=WX(st.incident.x),fz=WZ(st.incident.y);fireGroup.visible=true;fireGroup.position.set(fx,heightAt(fx,fz),fz);const intensity=clamp(st.fire??.5,0,1);fireLight.intensity=intensity*(3.5+Math.sin(now*13)*.9);for(let i=0;i<flames.length;i++){flames[i].scale.setScalar(.52+intensity*.78+.12*Math.sin(now*6+i));flames[i].rotation.y=now*.8+i;}for(let i=0;i<smoke.length;i++){smoke[i].position.y=2.1+i*.7+((now*.72+i)%2.4);smoke[i].scale.setScalar(.75+((now+i)%2)*.45);}}else fireGroup.visible=false;
   for(const b of scene.children)if(b.userData.beacons)b.userData.beacons.forEach((v,i)=>{const lit=st.siren&&Math.sin(now*13+i*Math.PI)>.1;v.material.emissiveIntensity=lit?3:.28;});
@@ -427,6 +427,6 @@ function update(){
 window.FS26_3D_ACTIVE=true;
 window.__FS26_3D__={
   renderer,scene,camera,canvas,
-  snapshot(){let vehicleMeshes=0;vehicle.traverse(object=>{if(object.isMesh)vehicleMeshes++});return {ready:canvas.dataset.ready==='true',webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,vehicleType,vehicleMeshes,vehicleSpecs:vehicle.userData.specs??null,frontWheelSteer:vehicle.userData.wheels?.find(wheel=>wheel.position.z>2)?.rotation.y??0,buildings:homeData.length+3,playerVisible:player.visible,playerPosition:player.position.toArray(),vehiclePosition:vehicle.position.toArray(),wheelRotation:vehicle.userData.wheels?.[0]?.rotation.x??0,frame};}
+  snapshot(){let vehicleMeshes=0;vehicle.traverse(object=>{if(object.isMesh)vehicleMeshes++});return {ready:canvas.dataset.ready==='true',webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,vehicleType,vehicleMeshes,vehicleSpecs:vehicle.userData.specs??null,frontWheelSteer:vehicle.userData.wheels?.find(wheel=>wheel.position.z>2)?.rotation.y??0,buildings:homeData.length+3,playerVisible:player.visible,playerPosition:player.position.toArray(),vehiclePosition:vehicle.position.toArray(),wheelRotation:vehicle.userData.wheels?.[0]?.rotation.x??0,cameraPosition:camera.position.toArray(),frame};}
 };
 requestAnimationFrame(update);
