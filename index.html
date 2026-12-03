@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#101a20" />
+  <title>Firefighting Simulator 2026</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game" aria-label="Firefighting Simulator 2026">
+    <canvas id="world" aria-label="消防模拟游戏场景"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="FS26 首页"><span class="brand-mark">26</span><span><b>FEUERWEHR</b><small>SIMULATOR · 2026</small></span></a>
+      <div class="dispatch"><i class="live-dot"></i><div><small>LEITSTELLE · BAYERN</small><strong id="dispatch-title">EINSATZBEREIT</strong></div><button id="call-btn" class="call-btn">接收警情 <kbd>J</kbd></button></div>
+      <div class="top-stats"><span><small>声誉</small><b id="rep">0</b></span><span><small>账户余额</small><b id="money">€ 48,500</b></span><button id="save-btn" class="icon-btn" title="保存进度">保存</button><button id="menu-btn" class="icon-btn" title="菜单">☰</button></div>
+    </header>
+    <section class="mission-card" id="mission-card">
+      <div class="card-head"><span class="eyebrow">当前出动 · EINSATZ 01</span><span class="priority" id="priority">待命</span></div>
+      <h1 id="mission-name">南区 · 消防站</h1><p id="mission-desc">清爽的早晨，消防站已准备就绪。接收警情开始你的第一场出动。</p>
+      <div class="mission-meta"><span>◷ <b id="timer">08:42</b></span><span>◈ <b id="weather">晴 · 12°C</b></span><span>⌖ <b id="location">Wache Süd</b></span></div>
+      <div class="mission-progress"><div><span>现场态势</span><b id="progress-label">待命</b></div><div class="progress-track"><i id="progress"></i></div></div>
+      <div class="call-actions"><button class="primary" id="respond-btn">出动响应 <span>→</span></button><button class="secondary" id="equipment-btn">装备配置</button></div>
+    </section>
+    <aside class="right-stack">
+      <section class="map-panel"><div class="panel-title"><span>区域地图</span><small>NORDSTADT · DE</small></div><canvas id="map" width="240" height="190"></canvas><div class="map-legend"><i></i>你的位置 <i class="target-dot"></i>警情现场</div></section>
+      <section class="status-panel"><div class="panel-title"><span>出动力量</span><small id="unit-count">1 辆在线</small></div><div class="unit"><span class="unit-icon">🚒</span><span><b id="vehicle-name">HLF 20</b><small id="vehicle-state">车库待命</small></span><span class="unit-light"></span></div><div class="unit-meters"><div><span>燃油</span><b id="fuel-label">86%</b></div><div class="meter"><i id="fuel-meter"></i></div><div><span>车辆状态</span><b>良好</b></div><div class="meter"><i style="width:92%"></i></div></div></section>
+      <section class="crew-panel"><div class="panel-title"><span>现场小组</span><small>STAFFEL 1/5</small></div><div class="crew-row"><span class="avatar">EL</span><div><b>你 · Einsatzleiter</b><small id="crew-task">等待出动指令</small></div><span class="ready">●</span></div><div class="crew-row"><span class="avatar muted">AI</span><div><b>AI 小组</b><small>器材准备 · 待命</small></div><span class="ready">●</span></div></section>
+    </aside>
+    <footer class="hud-bottom"><div class="objective"><span class="objective-icon">✦</span><div><small>当前目标</small><b id="objective">前往消防站车辆旁按 E 上车</b></div></div><div class="controls"><span><kbd>W A S D</kbd> 移动 / 驾驶</span><span><kbd>E</kbd> 互动</span><span><kbd>鼠标</kbd> 转向</span><span><kbd>空格</kbd> 制动</span></div><div class="tool-hud"><button class="tool active" data-tool="hose"><span>〰</span><small>水带</small></button><button class="tool" data-tool="extinguisher"><span>▣</span><small>灭火器</small></button><button class="tool" data-tool="camera"><span>◉</span><small>热像仪</small></button><button class="tool" data-tool="axe"><span>⚒</span><small>破拆斧</small></button><button id="use-tool" class="use-tool">使用装备 <kbd>F</kbd></button></div></footer>
+    <div id="toast" class="toast" role="status"></div>
+    <div id="overlay" class="overlay hidden"><div class="modal"><button id="close-modal" class="close">×</button><span class="eyebrow">FEUERWEHR NORDSTADT</span><h2 id="modal-title">行动菜单</h2><div id="modal-content"></div></div></div>
+    <div class="crosshair" id="crosshair"></div>
+    <div class="interact-hint" id="interact-hint"><kbd>E</kbd><span>进入 HLF 20</span></div>
+    <div class="drive-hud" id="drive-hud"><div class="speed"><b id="speed">0</b><small>KM/H</small></div><div class="gear" id="gear">P</div><div class="drive-lights"><span>🔵</span> <span id="siren-label">警灯关闭</span><button id="siren-btn">警灯 / 警笛 <kbd>R</kbd></button></div><div class="drive-fuel">燃油 <b id="drive-fuel">86%</b><div class="meter"><i id="drive-fuel-meter"></i></div></div></div>
+    <div class="touch-controls" id="touch-controls"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><button data-key="e">互动</button><button data-key="f">使用</button></div>
+    <div class="title-screen" id="title-screen"><div class="title-content"><span class="eyebrow">BAYERN · 2026</span><h1>FIREFIGHTING<br/><em>SIMULATOR</em></h1><div class="title-rule"></div><p>每一次出动，都关乎人命。</p><button id="start-btn" class="primary start-btn">开始值勤 <span>→</span></button><small>WASD 移动 · E 互动 · F 使用装备</small></div><div class="title-footer"><span>FEUERWEHR NORDSTADT</span><span>WEB SIMULATION · BUILD 0.1</span></div></div>
+  </main>
+  <script src="./game.js"></script>
+</body>
+</html>
