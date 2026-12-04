@@ -24,12 +24,14 @@
       "verification": [
         "运行 node harness/run.mjs。",
         "确认世界画布尺寸有效且抽样颜色数大于 70。",
-        "查看 .harness-artifacts/fs26-playability.png，确认场景物体可见。"
+        "查看 .harness-artifacts/fs26-playability.png，确认场景物体可见。",
+        "模拟 Three.js 模块错误，确认 2D 场景后备层恢复可见。"
       ],
       "evidence": [
         "2026-12-03：node harness/run.mjs 通过；Edge 1440x900 场景抽样 515 种颜色；截图 .harness-artifacts/fs26-playability.png。",
         "2026-12-03：统一入口 ./init.sh 通过；Edge 1440x900 场景抽样 508 种颜色；截图 .harness-artifacts/fs26-playability.png。",
-        "根因：drawTerrain 使用未定义的 w；修正为显式传入画布宽度和高度。并对齐 HLF 20 绘制位置、出生位置和上车交互范围。"
+        "根因：drawTerrain 使用未定义的 w；修正为显式传入画布宽度和高度。并对齐 HLF 20 绘制位置、出生位置和上车交互范围。",
+        "2026-12-03：WebGL 场景模拟错误时后备 Canvas 自动显示；Edge harness 验证后备层绘制超过30种采样颜色。"
       ],
       "notes": "主世界现由 Three.js/WebGL 2 绘制；验证场景不是空白，但该条仅保证可见，不代表艺术质量达标。"
     },
@@ -43,13 +45,15 @@
       "verification": [
         "运行 node harness/run.mjs 或 ./init.sh。",
         "确认无浏览器运行时异常。",
+        "验证缺失警情/倒计时的旧存档安全恢复，活动警情的完整存档可恢复。",
         "确认出动完成并获得资金/声誉，车库购买正确扣款。",
         "查看本轮生成的截图。"
       ],
       "evidence": [
         "2026-12-03：Edge harness 通过场景绘制、接警、HLF 上车和 WASD 行驶、下车、灭火结算、存档及购买 LF 10。",
         "2026-12-03：Git Bash ./init.sh 的语法检查、完整浏览器 harness 与 git diff --check 均通过。",
-        "无需 npm 包；使用 Node 内置模块和本机 Microsoft Edge DevTools Protocol。"
+        "无需 npm 包；使用 Node 内置模块和本机 Microsoft Edge DevTools Protocol。",
+        "2026-12-03：Edge harness 注入 activeCall=true 但无警情/倒计时的旧存档；游戏恢复待命、计时器显示08:42、3D场景保持运行；完整警情含 incident 和 callTime 存档后可正确恢复。模拟 3D 模块异常时 Canvas 后备世界仍可见。"
       ],
       "notes": "测试入口为 harness/run.mjs；需安装 Microsoft Edge，其他浏览器通过 FS26_BROWSER 指定。"
     },

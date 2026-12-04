@@ -114,6 +114,21 @@ try {
 
   const exceptions = client.events.filter(event => event.method === 'Runtime.exceptionThrown');
   assert.equal(exceptions.length, 0, 'no browser exception during initial scene render');
+  await client.evaluate("window.dispatchEvent(new ErrorEvent('error',{message:'simulated 3D load failure',filename:location.href+'scene3d.js'}))");
+  await delay(80);
+  const fallback = await client.evaluate("({enabled:document.querySelector('#world').style.opacity,colors:(()=>{const c=document.querySelector('#world'),x=c.getContext('2d'),p=new Set();for(let y=10;y<c.height;y+=Math.max(1,Math.floor(c.height/20)))for(let x0=10;x0<c.width;x0+=Math.max(1,Math.floor(c.width/30))){const d=x.getImageData(x0,y,1,1).data;p.add((d[0]<<16)|(d[1]<<8)|d[2])}return p.size})()})");
+  assert.equal(fallback.enabled,'1','2D scene fallback becomes visible when a 3D module fails');
+  assert.ok(fallback.colors>30,`3D failure fallback renders a detailed scene (${fallback.colors} colors)`);
+  await client.evaluate("window.FS26_3D_ACTIVE=true;document.querySelector('#world').style.opacity='0';window.FS26_3D_ERROR=null");
+  console.log('PASS visible world fallback after simulated 3D load error');
+  await client.evaluate("localStorage.setItem('fs26-save',JSON.stringify({activeCall:true,fire:.7}));window.__FS26_TEST__.reload()");
+  const recoveredSave = await client.evaluate('window.__FS26_TEST__.snapshot()');
+  assert.equal(recoveredSave.activeCall, false, 'legacy save with missing incident data safely returns to standby');
+  assert.equal(recoveredSave.incident, null, 'invalid persisted call data is cleared');
+  assert.equal(await client.evaluate('document.querySelector("#timer").textContent'), '08:42', 'old save cannot produce a NaN dispatch timer');
+  assert.equal(await client.evaluate('window.FS26_3D_ACTIVE'), true, 'recovering a legacy save leaves the 3D world running');
+  await client.evaluate("localStorage.removeItem('fs26-save')");
+  console.log('PASS recovery from incomplete legacy dispatch save');
   await mkdir(artifacts, { recursive: true });
   const walkBefore = await client.evaluate('window.__FS26_TEST__.snapshot()');
   const sceneBeforeWalk = await client.evaluate('window.__FS26_3D__.snapshot()');
@@ -156,6 +171,13 @@ try {
   await client.evaluate(`document.querySelector('#call-btn').click()`);
   assert.equal(await client.evaluate(`document.querySelector('#dispatch-title').textContent`), 'EINSATZ LÄUFT', 'alarm button dispatches a call');
   assert.equal((await client.evaluate('window.__FS26_TEST__.snapshot()')).activeCall, true, 'call enters active state');
+  await client.evaluate("document.querySelector('#save-btn').click()");
+  const persistedCall=await client.evaluate("JSON.parse(localStorage.getItem('fs26-save'))");
+  assert.ok(persistedCall.incident&&Number.isFinite(persistedCall.callTime), 'active dispatch saves its incident and countdown');
+  await client.evaluate('window.__FS26_TEST__.reload()');
+  const restoredCall=await client.evaluate('window.__FS26_TEST__.snapshot()');
+  assert.equal(restoredCall.activeCall,true,'complete saved dispatch resumes after reload');
+  assert.equal(restoredCall.incident.name,persistedCall.incident.name,'restored dispatch preserves the incident report');
   console.log('PASS start and random incident dispatch');
 
   await client.tap('e');

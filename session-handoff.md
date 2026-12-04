@@ -16,6 +16,13 @@
 - Added `.github/workflows/pages.yml` for static GitHub Pages deployment. The `firefightingsimulator` account currently has no repositories, and this checkout's `origin` points at `giengenbw/firefighting-simulator-2026`; do not push to that unrelated remote. Create/choose a repository under the requested account before publishing.
 - Latest verification: Edge `node harness/run.mjs` passed rendered WebGL 2 scene, real WASD, W forward projection, S reverse projection, A/D/front-wheel steering, mouse-look, wheel zoom and 3D camera response, collision checks, dispatch, extinguishing, reward/save, garage purchase and free fleet selection. Screenshot: `.harness-artifacts/fs26-playability.png`.
 
+## Green-screen recovery
+
+- Root cause for `NaN:NaN` and a stalled game loop: older saves persisted `activeCall` but omitted `incident` and `callTime`; on reload the update loop dereferenced `incident.type` and formatted an undefined timer.
+- Saves now include incident details and countdown; load validates them and safely drops incomplete legacy calls back to standby. Valid active calls resume correctly.
+- Three.js load/runtime errors and WebGL context loss now reveal the Canvas fallback rather than leaving only the green CSS background.
+- Re-run `./init.sh`; Edge harness now injects the malformed legacy save, verifies clean standby and finite timer, round-trips a valid active incident, and simulates a 3D load error to check the fallback has visible detail.
+
 ## Verified baseline
 
 - `./init.sh` passed on 2026-12-03 in Git Bash; it includes syntax checks and the Edge harness.
